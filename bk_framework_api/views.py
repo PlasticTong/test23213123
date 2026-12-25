@@ -16,6 +16,9 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.viewsets import ReadOnlyModelViewSet, ViewSet
 
+from blueapps.contrib.drf.viewsets import APIViewSet
+
+from .cmdb_client import parse_page_params, search_business
 from .serializers import UserSerializer
 
 
@@ -46,3 +49,20 @@ class HealthzViewSet(ViewSet):
         应用ping 接口
         """
         return Response("pong")
+
+
+class BizViewSet(APIViewSet):
+    """CMDB 业务查询 API。"""
+
+    @action(detail=False, methods=["get"], url_path="search")
+    def list_business(self, request, *args, **kwargs):
+        """
+        查询业务列表，支持按业务 ID / 业务名搜索。
+        """
+        keyword = (request.query_params.get("keyword") or "").strip()
+        start, limit = parse_page_params(
+            request.query_params.get("start"),
+            request.query_params.get("limit"),
+        )
+        data = search_business(request, keyword, start, limit)
+        return Response(data)

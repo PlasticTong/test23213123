@@ -1,30 +1,142 @@
-{% extends "base.html" %}
-{% load i18n %}
-{% block head %}
-	<title>{%trans "蓝鲸开发框架" %}</title>
-	{{ block.super }}
-{% endblock %}
+<!DOCTYPE html>
+<html lang="zh-hans">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>CMDB业务查询</title>
+    <link rel="icon" href="{{ STATIC_URL }}open/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://unpkg.com/bkui-vue@2/dist/style.css">
+    <style>
+        html, body, #app { height: 100%; margin: 0; }
+        .page-toolbar { display: flex; gap: 12px; align-items: center; }
+        .page-body { padding: 20px; }
+        .error-text { color: #ea3636; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <bk-navigation
+        navigation-type="top-bottom"
+        side-title="CMDB业务查询"
+        :default-open="true"
+    >
+        <template #menu>
+            <bk-menu :opened-keys="['biz']" active-key="biz">
+                <bk-menu-item item-key="biz">业务列表</bk-menu-item>
+            </bk-menu>
+        </template>
+        <div class="page-body">
+            <div class="page-toolbar mb20">
+                <bk-input
+                    v-model="keyword"
+                    placeholder="按业务 ID 或业务名搜索"
+                    clearable
+                    style="width: 280px;"
+                    @enter="handleSearch"
+                ></bk-input>
+                <bk-button theme="primary" @click="handleSearch">搜索</bk-button>
+                <bk-button :loading="loading" @click="handleRefresh">刷新</bk-button>
+            </div>
+            <p v-if="errorMessage" class="error-text mb10">{{ errorMessage }}</p>
+            <bk-table
+                :data="tableData"
+                :pagination="pagination"
+                v-bkloading="{ isLoading: loading }"
+                @page-limit-change="handleLimitChange"
+                @page-value-change="handlePageChange"
+            >
+                <bk-table-column label="业务 ID" prop="bk_biz_id" width="120"></bk-table-column>
+                <bk-table-column label="业务名" prop="bk_biz_name"></bk-table-column>
+                <bk-table-column label="运维人员" prop="bk_biz_maintainer"></bk-table-column>
+                <bk-table-column label="主要维护人" prop="operator"></bk-table-column>
+                <bk-table-column label="创建时间" prop="create_time"></bk-table-column>
+                <bk-table-column label="更新时间" prop="last_time"></bk-table-column>
+            </bk-table>
+        </div>
+    </bk-navigation>
+</div>
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/bkui-vue@2/dist/bkui-vue.min.js"></script>
+<script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const siteUrl = "{{ SITE_URL }}";
 
-{% block content %}
-    <div class="home-page">
-    	<div class="page-arrow">
-			<div class="container">
-				<!-- 蓝鲸智云开发框架说明  Start -->
-				<div class="tc title-word">
-					<p>{%trans "欢迎使用蓝鲸智云PaaS平台" %}</p>
-				</div>
-				<div class="tc title-word-second">
-					<p>{%trans "蓝鲸智云开发框架" %}<small class="pl10">{%trans "助力你的自动化" %}</small></p>
-				</div>
-				<hr class="cutting-line">
-				<div class="tc frame-explain-text">
-					<p>{%trans "您现在打开的应用是由蓝鲸智云示例代码生成的，该示例代码称为“SaaS开发框架”。" %}</p>
-					<p>{%trans "蓝鲸智云PaaS平台提供了完善的前后台开发框架、调度引擎、公共组件等模块，帮助业务的产品和技术人员快速构建低成本、免运维的支撑工具和运营系统。" %}</p>
-					<p>{%trans "若想体验快速开发应用的功能，请前往" %}<a class="developer-center" href="{{ BK_DEV_URL }}" target="_blank">{%trans "“开发者中心”" %}</a>{%trans "。" %}</p>
-				</div>
-				<!-- 蓝鲸智云开发框架说明  End -->
-			</div>
-		</div>
-    </div>
-{% endblock %}
+    createApp({
+        setup() {
+            const keyword = ref("");
+            const loading = ref(false);
+            const errorMessage = ref("");
+            const tableData = ref([]);
+            const pagination = reactive({
+                current: 1,
+                count: 0,
+                limit: 20,
+            });
 
+            const fetchBizList = async () => {
+                loading.value = true;
+                errorMessage.value = "";
+                const start = (pagination.current - 1) * pagination.limit;
+                const params = new URLSearchParams({
+                    keyword: keyword.value.trim(),
+                    start: String(start),
+                    limit: String(pagination.limit),
+                });
+                try {
+                    const response = await fetch(`${siteUrl}api/biz/search/?${params.toString()}`, {
+                        credentials: "include",
+                    });
+                    const payload = await response.json();
+                    if (!response.ok || payload.result === false) {
+                        throw new Error(payload.message || `查询失败（HTTP ${response.status}）`);
+                    }
+                    const data = payload.data && Array.isArray(payload.data.info) ? payload.data : payload;
+                    tableData.value = data.info || [];
+                    pagination.count = data.count || 0;
+                } catch (error) {
+                    tableData.value = [];
+                    pagination.count = 0;
+                    errorMessage.value = error.message || "查询业务列表失败";
+                } finally {
+                    loading.value = false;
+                }
+            };
+
+            const handleSearch = () => {
+                pagination.current = 1;
+                fetchBizList();
+            };
+
+            const handleRefresh = () => {
+                fetchBizList();
+            };
+
+            const handleLimitChange = (limit) => {
+                pagination.limit = limit;
+                pagination.current = 1;
+                fetchBizList();
+            };
+
+            const handlePageChange = (page) => {
+                pagination.current = page;
+                fetchBizList();
+            };
+
+            onMounted(fetchBizList);
+
+            return {
+                keyword,
+                loading,
+                errorMessage,
+                tableData,
+                pagination,
+                handleSearch,
+                handleRefresh,
+                handleLimitChange,
+                handlePageChange,
+            };
+        },
+    }).use(bkuiVue).mount("#app");
+</script>
+</body>
+</html>
