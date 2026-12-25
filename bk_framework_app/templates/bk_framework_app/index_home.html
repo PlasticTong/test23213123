@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>CMDB业务查询</title>
     <link rel="icon" href="{{ STATIC_URL }}open/favicon.ico" type="image/x-icon">
-    <link rel="stylesheet" href="https://unpkg.com/bkui-vue@2/dist/style.css">
+    <link rel="stylesheet" href="{{ STATIC_URL }}bk_framework_app/vendor/bkui-vue.css?v={{ STATIC_VERSION }}">
     <style>
         html, body, #app { height: 100%; margin: 0; }
         .page-toolbar { display: flex; gap: 12px; align-items: center; }
@@ -55,8 +55,8 @@
         </div>
     </bk-navigation>
 </div>
-<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-<script src="https://unpkg.com/bkui-vue@2/dist/bkui-vue.min.js"></script>
+<script src="{{ STATIC_URL }}bk_framework_app/vendor/vue.global.prod.js?v={{ STATIC_VERSION }}"></script>
+<script src="{{ STATIC_URL }}bk_framework_app/vendor/bkui-vue.umd.js?v={{ STATIC_VERSION }}"></script>
 <script>
     const { createApp, ref, reactive, onMounted } = Vue;
     const siteUrl = "{{ SITE_URL }}";
