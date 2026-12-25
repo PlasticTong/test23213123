@@ -95,7 +95,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 # 可能会造成没更新的情况. 所以在引用静态资源的地方，都把这个加上
 # Django 模板中：<script src="/a.js?v={{ STATIC_VERSION }}"></script>
 # 如果静态资源修改了以后，上线前改这个版本号即可
-STATIC_VERSION = "1.1"
+STATIC_VERSION = "1.2"
 
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "static")]
 
